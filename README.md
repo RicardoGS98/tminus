@@ -1,6 +1,6 @@
 # T−MINUS
 
-**https://tminus-tau.vercel.app**
+**https://tminus-tau.vercel.app** · en · es · pt · fr · de
 
 Cuenta atrás en vivo hacia una fecha y hora exacta.
 
@@ -11,22 +11,32 @@ no la misma hora de pared.
 
 ## Cómo está hecho
 
-Un único `index.html`: markup, CSS y JS inline, favicon como data-URI.
-Sin dependencias, sin build, sin fuentes externas → **una sola petición HTTP**
-de 23 KB, que viajan como ~9 KB con Brotli. Medido en producción: 0 recursos
-adicionales, `DOMContentLoaded` a los 272 ms y carga completa en 349 ms.
+Una plantilla única se expande a una página estática por idioma. El visitante
+recibe **una sola petición** de ~31 KB (~9 KB con Brotli) con el texto ya
+traducido: sin dependencias, sin fuentes externas, sin recursos adicionales.
 
-- **Zonas horarias:** `Intl.DateTimeFormat` con dos pasadas para resolver
-  correctamente los saltos de horario de verano. Sin librerías de fechas.
-- **Tick:** `setTimeout` autocorregido, alineado al segundo real; se pausa con la
-  pestaña oculta y recalcula al volver (sin deriva cuando el móvil se duerme).
+```
+src/index.html   plantilla: markup + CSS + JS, con tokens {{clave}}
+src/i18n.json    diccionario de los cinco idiomas
+build.mjs        generador, sin dependencias
+dist/            salida: /  /es  /pt  /fr  /de  + robots.txt + sitemap.xml
+```
+
+- **Zonas horarias:** `Intl.DateTimeFormat` con dos pasadas para resolver los
+  saltos de horario de verano. Sin librerías de fechas. Cubierto por `test/`.
+- **Tick:** `setTimeout` autocorregido alineado al segundo real; se pausa con la
+  pestaña oculta y recalcula al volver, así no hay deriva cuando el móvil duerme.
+- **Escala del reloj:** el número de dígitos cambia cuánto ocupa la línea, así que
+  el factor `--k` la encoge cuando los días llegan a 3 o 4 cifras.
 - **Persistencia:** `localStorage` (`tminus.v1`), varios contadores guardados.
 - **Compartir:** el estado vive en la URL, así que no hay backend ni base de datos.
+
+Lighthouse 100/100/100/100 en móvil y escritorio.
 
 ## Formato de la URL
 
 ```
-/?t=2026-09-01T10:00&tz=Europe/Madrid&n=Lanzamiento
+/es?t=2026-09-01T10:00&tz=Europe/Madrid&n=Lanzamiento
 ```
 
 | Parámetro | Qué es | Obligatorio |
@@ -36,17 +46,33 @@ adicionales, `DOMContentLoaded` a los 272 ms y carga completa en 349 ms.
 | `n` | Nombre del evento (máx. 60 caracteres) | no |
 
 Si faltan `t` o `tz`, se carga el último contador guardado en el navegador.
+Cambiar de idioma conserva la query, así que no se pierde la cuenta atrás.
+
+## Idiomas y SEO
+
+`/` sirve la versión en inglés y hace de `x-default`; el resto cuelga de `/es`,
+`/pt`, `/fr`, `/de`. Cada página lleva su `canonical`, el juego completo de
+`hreflang`, Open Graph con su locale y JSON-LD `WebApplication`. El `sitemap.xml`
+declara las cinco URLs con sus alternates.
+
+No hay redirección automática por idioma: Google la desaconseja explícitamente.
+El cambio se hace desde el selector de la cabecera.
+
+Para añadir un idioma: una clave nueva en `src/i18n.json` y su código en `ORDER`
+dentro de `build.mjs`. El build falla si falta alguna clave de traducción.
+
+**Hueco conocido:** no hay `og:image`. Las redes quieren PNG/JPG y generarlo sin
+dependencias no salía a cuenta.
 
 ## Desarrollo
 
-No hay nada que instalar ni compilar. Para probar en local:
-
 ```bash
-npx --yes serve@14 .        # o cualquier servidor estático
+npm run build     # genera dist/
+npm run dev       # genera y sirve en http://localhost:4173
+npm test          # comprueba la conversión de zonas horarias
 ```
 
-Ábrelo por `http://localhost:…`, no con `file://` (`localStorage` no es fiable
-en ese origen).
+No hay dependencias que instalar: `npm install` no descarga nada.
 
 ## Despliegue
 
@@ -55,4 +81,4 @@ npx vercel deploy --yes           # preview
 npx vercel deploy --prod --yes    # producción
 ```
 
-Vercel sirve el directorio tal cual: sin framework preset ni paso de build.
+Vercel ejecuta `node build.mjs` y publica `dist/`.
