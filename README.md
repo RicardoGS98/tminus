@@ -1,5 +1,7 @@
 # T−MINUS
 
+**https://tminus-tau.vercel.app**
+
 Cuenta atrás en vivo hacia una fecha y hora exacta.
 
 Fijas el objetivo **eligiendo la zona horaria de esa hora** (p. ej. «1 sep 2026,
@@ -11,7 +13,8 @@ no la misma hora de pared.
 
 Un único `index.html`: markup, CSS y JS inline, favicon como data-URI.
 Sin dependencias, sin build, sin fuentes externas → **una sola petición HTTP**
-de ~21 KB (~5 KB con Brotli). Carga igual de rápido en fibra que en 2G.
+de 23 KB, que viajan como ~9 KB con Brotli. Medido en producción: 0 recursos
+adicionales, `DOMContentLoaded` a los 272 ms y carga completa en 349 ms.
 
 - **Zonas horarias:** `Intl.DateTimeFormat` con dos pasadas para resolver
   correctamente los saltos de horario de verano. Sin librerías de fechas.
